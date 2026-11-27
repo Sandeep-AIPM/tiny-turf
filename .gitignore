@@ -1,0 +1,28 @@
+# dependencies and build output
+node_modules/
+dist/
+
+# secrets and local config
+.env
+.env.*
+.netlify/
+.claude/
+*.local
+
+# other artists' reference images (never published) and the build prompts / notes used while building
+References/
+references/
+*-build.md
+*-pass-build.md
+*-backup*/
+tiny-turf-backup*/
+notes/
+prompts/
+
+# editor and OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/

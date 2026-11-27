@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
+  <meta name="theme-color" content="#c99b58" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tiny Turf" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="shortcut icon" href="./favicon.ico" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Tiny Turf</title>
+  <meta name="description" content="Tiny Turf: a quick slime territory-painting game. Aim, launch and cover the most turf in 3 rounds. Play solo against bots or with friends on the same Wi-Fi." />
+  <link rel="canonical" href="https://sandeep-aipm.github.io/tiny-turf/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tiny Turf" />
+  <meta property="og:title" content="Tiny Turf" />
+  <meta property="og:description" content="A quick slime territory-painting game. Aim, launch and cover the most turf. Play solo against bots or with friends on the same Wi-Fi." />
+  <meta property="og:url" content="https://sandeep-aipm.github.io/tiny-turf/" />
+  <meta property="og:image" content="https://sandeep-aipm.github.io/tiny-turf/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Tiny Turf: the logo and a big green slime in a sunny desert" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tiny Turf" />
+  <meta name="twitter:description" content="A quick slime territory-painting game. Aim, launch and cover the most turf." />
+  <meta name="twitter:image" content="https://sandeep-aipm.github.io/tiny-turf/og-image.png" />
+  <meta name="twitter:image:alt" content="Tiny Turf: the logo and a big green slime in a sunny desert" />
+  <style>
+    :root {
+      /* the visible area, minus the notch and the browser bars (dvh follows the browser bar) */
+      --aw: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      --ah: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    }
+    @supports (height: 100dvh) {
+      :root { --ah: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+    }
+    html, body {
+      margin: 0; padding: 0; border: 0; width: 100%; height: 100%; overflow: hidden;
+      position: fixed; inset: 0;
+      background: #c99b58; /* the ground sand: a stray edge is never another colour */
+      /* a drag must never scroll, zoom, pull to refresh, select text or open a menu */
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    }
+    @supports (height: 100dvh) { html, body { height: 100dvh; } }
+    body { margin: 0; }
+    /* the game fills the WHOLE screen: no margin, padding, border or rounded corners. (The design area is
+       fitted inside the safe part of it by the game itself; the backgrounds draw out to every edge.) */
+    #game {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; border-radius: 0;
+      background: #c99b58;
+      touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    @supports (height: 100dvh) { #game { height: 100dvh; } }
+    #game canvas { width: 100% !important; height: 100% !important; margin: 0 !important; }
+    /* (only measured by the game: the notch and system-bar insets) */
+    #safe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; box-sizing: border-box;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+    canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; outline: none; }
+
+    /* loading, error and rotate screens: plain HTML, so they show even before the game's code has loaded */
+    .screen {
+      position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; box-sizing: border-box; color: #5a3318;
+      background: radial-gradient(ellipse at 50% 35%, #f6dfa6 0%, #eccb8a 70%);
+    }
+    .screen[hidden] { display: none; }
+    .title { font-size: 44px; font-weight: 800; color: #fff7df; -webkit-text-stroke: 8px #5a3318; paint-order: stroke fill; letter-spacing: 1px; margin-bottom: 26px; }
+    .msg { margin-top: 18px; font-size: 18px; font-weight: 700; }
+    .small { margin-top: 10px; font-size: 14px; max-width: 320px; opacity: 0.85; word-break: break-word; }
+    .btn { margin-top: 22px; padding: 14px 30px; font-size: 18px; font-weight: 800; color: #fff; background: #2fc768; border: 0; border-bottom: 5px solid #1b8f47; border-radius: 30px; font-family: inherit; }
+    /* the loading screen: the same sky and sand as the home screen, the logo, the big green slime, a glossy bar */
+    #boot { padding: 0; overflow: hidden; color: #fff8e0; background: linear-gradient(#4db0f2 0%, #8cd0fa 38%, #d6f0ff 62%, #f7d98f 62.1%, #efc775 100%); }
+    #boot .bt-sun { position: absolute; left: -20%; top: -12%; width: 90%; height: 60%; background: radial-gradient(closest-side, rgba(255,240,192,0.75), rgba(255,240,192,0)); }
+    #boot .bt-cloud { position: absolute; width: 150px; height: 46px; border-radius: 40px; background: #fff; box-shadow: 40px -22px 0 6px #fff, 86px -6px 0 -2px #fff, 18px -10px 0 4px #fff; opacity: 0.96; animation: bt-drift 14s linear infinite alternate; }
+    #boot .bt-cloud.c1 { left: 8%; top: 14%; transform: scale(0.9); }
+    #boot .bt-cloud.c2 { right: 6%; top: 30%; transform: scale(0.7); animation-duration: 18s; animation-direction: alternate-reverse; }
+    #boot .bt-cloud.c3 { left: 20%; top: 46%; transform: scale(0.55); animation-duration: 22s; opacity: 0.85; }
+    @keyframes bt-drift { from { margin-left: -14px; } to { margin-left: 22px; } }
+    #boot .bt-mesa { position: absolute; bottom: 38%; width: 34%; height: 30%; border-radius: 48% 48% 0 0 / 38% 38% 0 0; background: linear-gradient(90deg, #f4b27c, #e8823f 55%, #cf6d33); }
+    #boot .bt-mesa.l { left: -10%; } #boot .bt-mesa.r { right: -10%; height: 26%; background: linear-gradient(90deg, #f6b98a, #ea8a4a 55%, #d27538); }
+    #boot .bt-mesa::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(255,244,210,0) 40%, rgba(255,244,210,0.55)); }
+    #boot .bt-dune { position: absolute; left: -25%; width: 150%; border-radius: 50%; }
+    #boot .bt-dune.d1 { bottom: 22%; height: 34%; background: linear-gradient(#fbe3a0, #f2cd7c); }
+    #boot .bt-dune.d2 { bottom: -22%; height: 56%; background: linear-gradient(#f2cd7c, #e3b35e); }
+    #boot .bt-main { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    #boot .bt-logo { display: flex; flex-direction: column; align-items: center; line-height: 0.9; margin-bottom: 22px; font-weight: 900; font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; }
+    #boot .bt-logo span { display: block; paint-order: stroke fill; letter-spacing: 2px; }
+    #boot .bt-tiny { font-size: clamp(34px, 11vw, 54px); color: #4fe0d0; -webkit-text-stroke: 11px #5a3318; text-shadow: 0 5px 0 #3a1f0c; }
+    #boot .bt-turf { font-size: clamp(64px, 22vw, 104px); color: #ffe08a; -webkit-text-stroke: 15px #5a3318; text-shadow: 0 7px 0 #3a1f0c; }
+    #boot .bt-slime { position: relative; width: 112px; height: 132px; margin: 4px 0 18px; }
+    #boot .bt-slime .sh { position: absolute; left: 50%; bottom: 0; width: 84px; height: 16px; margin-left: -42px; border-radius: 50%; background: rgba(80,40,10,0.28); animation: bt-shadow 0.9s ease-in-out infinite; }
+    #boot .bt-slime svg { position: absolute; left: 0; bottom: 8px; width: 112px; height: 112px; transform-origin: 50% 100%; animation: bt-hop 0.9s ease-in-out infinite; }
+    @keyframes bt-hop { 0% { transform: translateY(0) scale(1.12, 0.88); } 18% { transform: translateY(-6px) scale(0.94, 1.08); } 50% { transform: translateY(-38px) scale(0.96, 1.06); } 82% { transform: translateY(-4px) scale(0.96, 1.06); } 100% { transform: translateY(0) scale(1.12, 0.88); } }
+    @keyframes bt-shadow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.6); opacity: 0.55; } }
+    /* a glossy bar in the style of the game buttons: a dome on a thick darker base */
+    #boot .bt-bar { position: relative; width: min(64vw, 300px); height: 30px; border-radius: 16px; background: #5a3318; padding: 3px; box-sizing: border-box; box-shadow: 0 5px 0 #3a1f0c, 0 9px 12px rgba(58,31,12,0.3); }
+    #boot .bt-fill { position: relative; height: 100%; width: 6%; border-radius: 13px; background: linear-gradient(#5be388, #2fc768 55%, #1b8f47); box-shadow: inset 0 -3px 0 #126b34; animation: bt-fill 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+    #boot .bt-fill::after { content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.5); }
+    @keyframes bt-fill { from { width: 6%; } to { width: 92%; } }
+    #boot.done .bt-fill { animation: none; width: 100%; transition: width 0.2s; }
+    #boot .bt-msg { margin-top: 20px; font-size: 22px; font-weight: 800; color: #fff8e0; -webkit-text-stroke: 5px #5a3318; paint-order: stroke fill; letter-spacing: 1px; }
+    #boot .bt-msg b { display: inline-block; font-weight: 800; animation: bt-dot 1.2s infinite; } #boot .bt-msg b:nth-of-type(2) { animation-delay: 0.2s; } #boot .bt-msg b:nth-of-type(3) { animation-delay: 0.4s; }
+    @keyframes bt-dot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+    #boot.done { opacity: 0; transition: opacity 0.5s ease-out; pointer-events: none; }
+    #rotate { z-index: 30; display: none; }
+    .phone { width: 46px; height: 80px; border: 5px solid #5a3318; border-radius: 10px; margin-bottom: 18px; animation: tilt 1.6s ease-in-out infinite; }
+    @keyframes tilt { 0%, 30% { transform: rotate(90deg); } 70%, 100% { transform: rotate(0deg); } }
+    /* a phone held sideways (a touch screen that is wide and short) */
+    @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) { #rotate { display: flex; } }
+  </style>
+  <script>
+    // Runs first: records errors, and shows a short message instead of a blank screen if the game
+    // cannot start (a file that did not load, an old browser, or a crash while starting).
+    window.__errors = [];
+    window.__booted = false;
+    function pushError(m) {
+      window.__errors.push(String(m).slice(0, 220));
+      if (window.__errors.length > 5) window.__errors.shift();
+    }
+    function showFatal(m) {
+      var boot = document.getElementById('boot');
+      if (boot) boot.hidden = true;
+      var f = document.getElementById('fatal');
+      if (!f) return;
+      var t = document.getElementById('fatal-text');
+      if (t) t.textContent = String(m || '').slice(0, 160);
+      f.hidden = false;
+    }
+    window.showFatal = showFatal;
+    // the first touch or key press, even on this loading screen: remembered, and passed to the sound as soon as it exists
+    window.__gesture = false;
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+      window.addEventListener(t, function () {
+        window.__gesture = true;
+        if (window.__sound && window.__sound.unlock) window.__sound.unlock();
+      }, true);
+    });
+    window.addEventListener('error', function (e) {
+      pushError((e && e.message) || 'error');
+      if (!window.__booted) showFatal((e && e.message) || 'Something went wrong while starting.');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      pushError('promise: ' + ((e && e.reason && (e.reason.message || e.reason)) || 'rejected'));
+    });
+    setTimeout(function () {
+      if (!window.__booted) showFatal('The game is taking too long to start. Check your connection and try again.');
+    }, 25000);
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="safe"></div>
+
+  <div id="boot" class="screen">
+    <div class="bt-sun"></div>
+    <i class="bt-cloud c1"></i><i class="bt-cloud c2"></i><i class="bt-cloud c3"></i>
+    <i class="bt-mesa l"></i><i class="bt-mesa r"></i>
+    <i class="bt-dune d1"></i><i class="bt-dune d2"></i>
+    <div class="bt-main">
+      <div class="bt-logo"><span class="bt-tiny">Tiny</span><span class="bt-turf">Turf</span></div>
+      <div class="bt-slime"><i class="sh"></i><svg viewBox="0 0 112 112" aria-hidden="true">  <defs>    <linearGradient id="bs-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f07a"/><stop offset="0.5" stop-color="#7fd84f"/><stop offset="1" stop-color="#3fa83a"/></linearGradient>  </defs>  <path d="M56 8c3-8 12-8 18-4-5 1-9 3-12 8z" fill="#4aa84e"/><path d="M56 8c-4-8-13-9-19-5 6 0 10 3 13 8z" fill="#6fc95a"/>  <rect x="10" y="22" width="92" height="84" rx="34" fill="url(#bs-body)" stroke="#2f7d3c" stroke-width="3"/>  <ellipse cx="38" cy="38" rx="17" ry="8" fill="#fff" opacity="0.5" transform="rotate(-18 38 38)"/>  <circle cx="80" cy="34" r="4" fill="#fff" opacity="0.6"/>  <circle cx="39" cy="66" r="13" fill="#143a1c"/><circle cx="39" cy="66" r="9.5" fill="#f6ffee"/><circle cx="41" cy="67" r="5.5" fill="#143a1c"/><circle cx="39.5" cy="64.5" r="2" fill="#fff"/>  <circle cx="73" cy="66" r="13" fill="#143a1c"/><circle cx="73" cy="66" r="9.5" fill="#f6ffee"/><circle cx="75" cy="67" r="5.5" fill="#143a1c"/><circle cx="73.5" cy="64.5" r="2" fill="#fff"/>  <path d="M46 86q10 9 20 0" fill="none" stroke="#143a1c" stroke-width="4" stroke-linecap="round"/>  <ellipse cx="22" cy="80" rx="7" ry="4.5" fill="#ff8a8a" opacity="0.35"/><ellipse cx="90" cy="80" rx="7" ry="4.5" fill="#ff8a8a" opacity="0.35"/></svg></div>
+      <div class="bt-bar"><div class="bt-fill"></div></div>
+      <div class="bt-msg">Getting ready<b>.</b><b>.</b><b>.</b></div>
+    </div>
+  </div>
+
+  <div id="fatal" class="screen" hidden style="z-index: 40">
+    <div class="title" style="font-size: 32px">Oops!</div>
+    <div class="msg">Tiny Turf could not start.</div>
+    <div class="small" id="fatal-text"></div>
+    <button class="btn" onclick="location.reload()">Try again</button>
+  </div>
+
+  <div id="rotate" class="screen">
+    <div class="phone"></div>
+    <div class="msg" style="font-size: 22px">Rotate your phone</div>
+    <div class="small">Tiny Turf is played upright.</div>
+  </div>
+
+  <noscript><div class="screen" style="z-index: 50">Tiny Turf needs JavaScript.</div></noscript>
+  <script nomodule>showFatal('This browser is too old for Tiny Turf. Please update it.');</script>
+  <script type="module" src="/src/main.js" onerror="showFatal('The game files could not be loaded.')"></script>
+</body>
+</html>

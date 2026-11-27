@@ -1,0 +1,25 @@
+{
+  "name": "tiny-turf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort --host",
+    "phone": "vite build && vite preview --host --port 4173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5",
+    "phaser": "^4.2.1",
+    "vite": "^8.3.8"
+  },
+  "description": "Tiny Turf - a portrait-first slime territory-painting game. Phaser, built with Claude Code.",
+  "license": "MIT",
+  "author": "Sandeep Upadhyay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sandeep-AIPM/tiny-turf.git"
+  },
+  "homepage": "https://sandeep-aipm.github.io/tiny-turf/"
+}
