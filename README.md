@@ -2,7 +2,7 @@
 
 **A portrait-first slime territory-painting game. Aim, launch and cover the most turf. Play in the browser, solo or in local co-op.**
 
-[![Play now](https://img.shields.io/badge/%F0%9F%8E%AE%20Play%20now-sandeep--aipm.github.io%2Ftiny--turf-2fc768?style=for-the-badge)](https://sandeep-aipm.github.io/tiny-turf/)
+### [▶ Play now: sandeep-aipm.github.io/tiny-turf](https://sandeep-aipm.github.io/tiny-turf/)
 
 <p align="center">
   <img src="screenshots/home.png" alt="Tiny Turf home screen: the logo, a big green slime and a sunny desert" width="260">
